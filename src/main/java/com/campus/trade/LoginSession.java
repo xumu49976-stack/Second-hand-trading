@@ -1,10 +1,10 @@
 package com.campus.trade;
 
 public class LoginSession {
-    private User currentUser;          // 当前登录用户，null = 未登录
+    private long currentUserId;          // 当前登录用户，0 = 未登录
 
-    public boolean isLoggedIn() { return currentUser != null; }
-    public void login(User user)      { this.currentUser = user; }
-    public void logout()              { this.currentUser = null; }
-    public User getCurrentUser()      { return currentUser; }
+    public boolean isLoggedIn() { return currentUserId != 0; }
+    public void login(User user)      { this.currentUserId = user.getId(); }
+    public void logout()              { this.currentUserId = 0; }
+    public long getCurrentUser()      { return currentUserId; }
 }

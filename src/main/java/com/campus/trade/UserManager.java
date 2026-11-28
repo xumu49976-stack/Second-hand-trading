@@ -10,6 +10,7 @@ import java.sql.SQLIntegrityConstraintViolationException;
 public class UserManager {
     // 1. 私有成员变量，不让外界直接碰
     private UserDao userDao;
+    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     // 2. 提供 public 构造器，让外部把 Dao 传进来
     public UserManager(UserDao userDao) {
@@ -25,7 +26,6 @@ public class UserManager {
         }
 
         //密码Hash加密
-        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
         String password_hash = encoder.encode(plainPassword);
 
         User user = new User(username, password_hash, nickname);
@@ -49,7 +49,6 @@ public class UserManager {
             throw new LoginFailedException("用户名或密码错误");
         }
         // 3. 校验密码
-        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
         if (!encoder.matches(plainPassword, user.getPasswordHash())) {
             throw new LoginFailedException("用户名或密码错误");
         }
