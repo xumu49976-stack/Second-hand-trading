@@ -1,12 +1,10 @@
 package com.campus.trade;
 
-import org.apache.commons.io.FileUtils;
+import com.campus.trade.exception.LoginFailedException;
+import com.campus.trade.exception.UsernameAlreadyExistsException;
 
-import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,9 +28,11 @@ import java.util.List;
  * 先做出来，再想这个。
  */
 public class Main {
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) throws IOException, SQLException {
 
-        ProductManager productManager = new ProductManager();
+        ProductDao productDao = new ProductDao();
+        ProductManager productManager = new ProductManager(productDao);
+
         List<Product> productList = new ArrayList<>();
 
         //查库展示
@@ -98,23 +98,41 @@ public class Main {
         System.out.println("-----------------------------------------------------");
 
         UserDao userDao = new UserDao();
-        try {
-            if(userDao.existsByUsername("王林")){
-                System.out.println("该用户存在！");
-            }else {
-                System.out.println("该用户不存在！");
-            }
-        } catch (SQLException e){
-            e.printStackTrace();
+        UserManager userManager = new UserManager(userDao);
+
+        User user1 = new User("王林", "123", "王麻子");
+        User user2 = new User("王林", "1234", "王麻子");
+
+
+
+        LoginSession loginSession = new LoginSession();
+        try{
+            User user = userManager.login("王林", "123");
+            loginSession.login(user);
+            System.out.println("登录成功");
+        } catch (LoginFailedException e){
+            System.out.println(e.getMessage());
         }
 
-        try {
-            User user = userDao.findByUsername("李慕婉");
-            System.out.println(user);
-        }catch (SQLException e){
-            e.printStackTrace();
+
+        try{
+            User user = userManager.login("王林", "123456");
+            loginSession.login(user);
+            System.out.println("登录成功");
+        } catch (LoginFailedException e){
+            System.out.println(e.getMessage());
         }
 
+        try{
+            User user = userManager.login("许木", "123");
+            loginSession.login(user);
+            System.out.println("登录成功");
+        } catch (LoginFailedException e){
+            System.out.println(e.getMessage());
+        }
+
+
+        System.out.println("当前登录状态: " + loginSession.isLoggedIn());
 
     }
 }
