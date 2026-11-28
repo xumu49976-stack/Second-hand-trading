@@ -14,7 +14,7 @@ public class DbUtil {
     private static String mysqlPassword;
 
     // 静态代码块，在类加载时执行一次
-    {
+    public DbUtil() {
         Properties props = new Properties();
         // 使用类加载器去 resources 目录下读取文件
         try (InputStream is = DbUtil.class.getClassLoader().getResourceAsStream("jdbc.properties")) {

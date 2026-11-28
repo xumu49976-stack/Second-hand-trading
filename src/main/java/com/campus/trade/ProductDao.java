@@ -1,44 +1,19 @@
 package com.campus.trade;
 
-import java.io.InputStream;
 import java.math.BigDecimal;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Properties;
 
 public class ProductDao {
-    // 声明为 static，全类共享
-    private static String url;
-    private static String mysqlName;
-    private static String password;
-
-    // 静态代码块，在类加载时执行一次
-    static {
-        Properties props = new Properties();
-        // 使用类加载器去 resources 目录下读取文件
-        try (InputStream is = ProductDao.class.getClassLoader().getResourceAsStream("jdbc.properties")) {
-            if (is == null) {
-                System.out.println("严重错误：找不到 jdbc.properties 文件！");
-            }
-            props.load(is);
-
-            // 赋值给静态变量
-            url = props.getProperty("jdbc.url");
-            mysqlName = props.getProperty("jdbc.username");
-            password = props.getProperty("jdbc.password");
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
+    DbUtil dbUtil = new DbUtil();
 
     //将数据库里所有商品封装到List里返回
     List<Product> findAll() throws SQLException {
         String sql = "select * from product";
         List<Product> productList = new ArrayList<>();
 
-        try(Connection connection = DriverManager.getConnection(url, mysqlName, password);
+        try(Connection connection = dbUtil.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
         {
             try(ResultSet resultSet = preparedStatement.executeQuery()){
@@ -59,7 +34,7 @@ public class ProductDao {
     //根据id返回数据库里对应商品对象
     Product findById(long productid) throws SQLException {
         String sql = "select * from product where id =?";
-        try(Connection connection = DriverManager.getConnection(url, mysqlName, password);
+        try(Connection connection = dbUtil.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
         {
             preparedStatement.setLong(1, productid);
@@ -83,7 +58,7 @@ public class ProductDao {
     List<Product> findByName(String name) throws SQLException {
         List<Product> productList = new ArrayList<>();
         String sql = "select id, name, price, stock from product where name = ?";
-        try(Connection connection = DriverManager.getConnection(url, mysqlName, password);
+        try(Connection connection = dbUtil.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
         {
             preparedStatement.setString(1, name);
@@ -106,7 +81,7 @@ public class ProductDao {
         int productStock = product.getStock();
         int count = 0;
         String sql = "insert into product (name, price, stock) values (?, ?, ?)";
-        try(Connection connection = DriverManager.getConnection(url, mysqlName, password);
+        try(Connection connection = dbUtil.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS) )
         {
             preparedStatement.setString(1, productNamename);
@@ -127,7 +102,7 @@ public class ProductDao {
     boolean updateStock(long id, int stock) throws SQLException {
         String sql = "update product set stock = ? where id = ?";
         int count = 0;
-        try(Connection connection = DriverManager.getConnection(url, mysqlName, password);
+        try(Connection connection = dbUtil.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
         {
             preparedStatement.setLong(2, id);
@@ -142,7 +117,7 @@ public class ProductDao {
     boolean existsByName(String name) throws SQLException {
         String sql = "select count(*) from product where name = ?";
         int count = 0;
-        try(Connection connection = DriverManager.getConnection(url, mysqlName, password);
+        try(Connection connection = dbUtil.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
         {
             preparedStatement.setString(1, name);
@@ -161,7 +136,7 @@ public class ProductDao {
     boolean deleteById(long id) throws SQLException {
         String sql = "delete from product where id = ?";
         int count = 0;
-        try(Connection connection = DriverManager.getConnection(url, mysqlName, password);
+        try(Connection connection = dbUtil.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
         {
             preparedStatement.setLong(1, id);

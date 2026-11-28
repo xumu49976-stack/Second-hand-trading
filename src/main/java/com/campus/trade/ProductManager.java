@@ -26,7 +26,13 @@ import java.util.*;
  */
 public class ProductManager {
 
-    ProductDao productDao = new ProductDao();
+    // 1. 私有成员变量，不让外界直接碰
+    private ProductDao productDao;
+
+    // 2. 提供 public 构造器，让外部把 Dao 传进来
+    public ProductManager(ProductDao productDao) {
+        this.productDao = productDao;
+    }
 
 
     //将商品添加入数据库
