@@ -1,41 +1,17 @@
 package com.campus.trade;
 
-import java.io.InputStream;
+
 import java.sql.*;
-import java.util.Properties;
 
 public class UserDao {
-    // 声明为 static，全类共享
-    private static String url;
-    private static String mysqlName;
-    private static String password;
 
-    // 静态代码块，在类加载时执行一次
-    static {
-        Properties props = new Properties();
-        // 使用类加载器去 resources 目录下读取文件
-        try (InputStream is = UserDao.class.getClassLoader().getResourceAsStream("jdbc.properties")) {
-            if (is == null) {
-                System.out.println("严重错误：找不到 jdbc.properties 文件！");
-            }
-            props.load(is);
-
-            // 赋值给静态变量
-            url = props.getProperty("jdbc.url");
-            mysqlName = props.getProperty("jdbc.username");
-            password = props.getProperty("jdbc.password");
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
+    DbUtil dbUtil = new DbUtil();
 
     //按用户名查找对应用户
     User findByUsername(String username) throws SQLException {
         String sql = "select * from users where username = ?";
-        try(Connection connection = DriverManager.getConnection(url, mysqlName, password);
-        PreparedStatement preparedStatement = connection.prepareStatement(sql);)
+        try(Connection connection = dbUtil.getConnection();
+            PreparedStatement preparedStatement = connection.prepareStatement(sql);)
         {
             preparedStatement.setString(1, username);
             try(ResultSet resultSet = preparedStatement.executeQuery();){
@@ -58,7 +34,7 @@ public class UserDao {
     boolean existsByUsername(String username) throws SQLException {
         String sql = "select count(*) from users where username = ?";
         int count = 0;
-        try(Connection connection = DriverManager.getConnection(url, mysqlName, password);
+        try(Connection connection = dbUtil.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
         {
             preparedStatement.setString(1, username);
@@ -72,4 +48,33 @@ public class UserDao {
 
         return count > 0;
     }
+
+
+    //注册
+    boolean register(User user) throws SQLException {
+        String username = user.getUsername();
+        String nickname = user.getNickname();
+        String password = user.getPasswordHash();
+
+
+        String sql = "insert into users (username, password_hash, nickname) values (?, ?, ?)";
+        try(Connection connection = dbUtil.getConnection();
+            PreparedStatement preparedStatement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS))
+        {
+            preparedStatement.setString(1, username);
+            preparedStatement.setString(2, password);
+            preparedStatement.setString(3, nickname);
+
+            int sum = preparedStatement.executeUpdate();
+            try (ResultSet keys = preparedStatement.getGeneratedKeys()) {   // ← 它也是 ResultSet，要关
+                if (keys.next()) {
+                    user.setId(keys.getLong(1));          // ← 回填到传入的对象上
+                }
+            }
+            return sum > 0;
+        }
+    }
+
+
+
 }

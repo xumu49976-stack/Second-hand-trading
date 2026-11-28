@@ -1,11 +1,10 @@
 package com.campus.trade;
 
-import java.math.BigDecimal;
 
 public class User {
     private long id;
     private String username;
-    private String passwordhash;
+    private String passwordHash;
     private String nickname;
 
     /** 仅供从数据库重建对象，业务代码请用 3 参构造 */
@@ -22,8 +21,8 @@ public class User {
         }
     }
     //实例化构造
-    public User(String username, String password, String nickname) {
-        this(0L, username, password, nickname);   // 0 表示"还没入库"
+    public User(String username, String passwordHash, String nickname) {
+        this(0L, username, passwordHash, nickname);   // 0 表示"还没入库"
     }
 
     public long getId() {
@@ -45,14 +44,14 @@ public class User {
         }
     }
 
-    public String getPasswordhash() {
-        return passwordhash;
+    public String getPasswordHash() {
+        return passwordHash;
     }
     public boolean setPasswordhash(String password) {
         if(password == null || password.isEmpty()){
             return false;
         }else {
-            this.passwordhash = password;
+            this.passwordHash = password;
             return true;
         }
     }
