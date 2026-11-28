@@ -8,12 +8,12 @@ import java.sql.SQLException;
 import java.util.Properties;
 
 public class DbUtil {
-    // 声明为 static，全类共享
-    private static String url;
-    private static String mysqlName;
-    private static String mysqlPassword;
 
-    // 静态代码块，在类加载时执行一次
+    private final String url;
+    private final String mysqlName;
+    private final String mysqlPassword;
+
+
     public DbUtil() {
         Properties props = new Properties();
         // 使用类加载器去 resources 目录下读取文件
@@ -23,10 +23,9 @@ public class DbUtil {
             }
             props.load(is);
 
-            // 赋值给静态变量
-            url = props.getProperty("jdbc.url");
-            mysqlName = props.getProperty("jdbc.username");
-            mysqlPassword = props.getProperty("jdbc.password");
+            this.url = props.getProperty("jdbc.url");
+            this.mysqlName = props.getProperty("jdbc.username");
+            this.mysqlPassword = props.getProperty("jdbc.password");
 
         } catch (IOException e) {
             throw new ExceptionInInitializerError("数据库配置读取失败，请检查文件格式。原因：" + e.getMessage());
@@ -36,5 +35,7 @@ public class DbUtil {
     public Connection getConnection() throws SQLException {
         return DriverManager.getConnection(url, mysqlName, mysqlPassword);
     }
+
+
 
 }
