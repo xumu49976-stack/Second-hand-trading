@@ -100,15 +100,12 @@ public class Main {
         UserDao userDao = new UserDao();
         UserManager userManager = new UserManager(userDao);
 
-        User user1 = new User("王林", "123", "王麻子");
-        User user2 = new User("王林", "1234", "王麻子");
-
 
 
         LoginSession loginSession = new LoginSession();
         try{
             User user = userManager.login("王林", "123");
-            loginSession.login(user);
+            loginSession.login(user.getId());
             System.out.println("登录成功");
         } catch (LoginFailedException e){
             System.out.println(e.getMessage());
@@ -117,7 +114,7 @@ public class Main {
 
         try{
             User user = userManager.login("王林", "123456");
-            loginSession.login(user);
+            loginSession.login(user.getId());
             System.out.println("登录成功");
         } catch (LoginFailedException e){
             System.out.println(e.getMessage());
@@ -125,7 +122,7 @@ public class Main {
 
         try{
             User user = userManager.login("许木", "123");
-            loginSession.login(user);
+            loginSession.login(user.getId());
             System.out.println("登录成功");
         } catch (LoginFailedException e){
             System.out.println(e.getMessage());
