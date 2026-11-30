@@ -1,5 +1,6 @@
 package com.campus.trade;
 
+import com.campus.trade.exception.DatabaseException;
 import com.campus.trade.exception.LoginFailedException;
 import com.campus.trade.exception.UsernameAlreadyExistsException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -18,11 +19,15 @@ public class UserManager {
     }
 
     //注册
-    public boolean register(String username, String plainPassword, String nickname) throws SQLException {
-        //查库判断用户是否存在
-        boolean exist = userDao.existsByUsername(username);
-        if(exist){
-            throw new UsernameAlreadyExistsException("注册失败：用户名 [" + username + "]已被占用，请换一个");
+    public boolean register(String username, String plainPassword, String nickname) {
+        try{
+            //查库判断用户是否存在
+            boolean exist = userDao.existsByUsername(username);
+            if(exist){
+                throw new UsernameAlreadyExistsException("注册失败：用户名 [" + username + "]已被占用，请换一个");
+            }
+        } catch (SQLException e){
+            throw new DatabaseException("注册时数据库异常，请稍后再试", e);
         }
 
         //密码Hash加密
@@ -30,29 +35,30 @@ public class UserManager {
 
         User user = new User(username, password_hash, nickname);
         try{
-            if( userDao.register(user) ){
-                return true;
-            }
-        }catch (SQLIntegrityConstraintViolationException e){
+            return userDao.register(user);
+        } catch (SQLIntegrityConstraintViolationException e){
             throw new UsernameAlreadyExistsException("注册失败：用户名 [" + username + "]已被占用，请换一个");
+        } catch (SQLException e){
+            throw new DatabaseException("注册时数据库异常，请稍后再试", e);
         }
 
-        return false;
     }
 
     //登录
-    public User login(String username, String plainPassword) throws SQLException {
-        //查库
-        User user = userDao.findByUsername(username);
-        //判断用户是否存在
-        if(user == null){
-            throw new LoginFailedException("用户名或密码错误");
+    public User login(String username, String plainPassword) {
+        try{
+            //查库
+            User user = userDao.findByUsername(username);
+            //判断用户是否存在||校验密码
+            if(user == null || !encoder.matches(plainPassword, user.getPasswordHash()) ){
+                throw new LoginFailedException("用户名或密码错误");
+            }else {
+                return user;
+            }
+        }catch (SQLException e){
+            throw new DatabaseException("登录时数据库异常，请稍后再试", e);
         }
-        // 3. 校验密码
-        if (!encoder.matches(plainPassword, user.getPasswordHash())) {
-            throw new LoginFailedException("用户名或密码错误");
-        }
-
-        return user;
     }
+
+
 }
