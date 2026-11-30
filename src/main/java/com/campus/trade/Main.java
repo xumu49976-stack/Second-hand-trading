@@ -1,11 +1,9 @@
 package com.campus.trade;
 
+import com.campus.trade.exception.DatabaseException;
 import com.campus.trade.exception.LoginFailedException;
-import com.campus.trade.exception.UsernameAlreadyExistsException;
 
-import java.io.IOException;
 import java.math.BigDecimal;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,7 +26,7 @@ import java.util.List;
  * 先做出来，再想这个。
  */
 public class Main {
-    public static void main(String[] args) throws IOException, SQLException {
+    public static void main(String[] args) {
 
         ProductDao productDao = new ProductDao();
         ProductManager productManager = new ProductManager(productDao);
@@ -39,16 +37,16 @@ public class Main {
         try {
             productList = productManager.findAll();
             System.out.println(productList);
-        } catch (SQLException e) {
-            e.printStackTrace();
+        } catch (DatabaseException e) {
+            System.out.println(e.getMessage());
         }
 
         //查询
         try {
             List<Product> products = productManager.searchByName("米雪");
             System.out.println(products);
-        }catch (SQLException e){
-            e.printStackTrace();
+        }catch (DatabaseException e){
+            System.out.println(e.getMessage());
         }
 
         //增加
@@ -61,8 +59,8 @@ public class Main {
             } else {
                 System.out.println("商品增加失败！！");
             }
-        }catch (SQLException e){
-            e.printStackTrace();
+        }catch (DatabaseException e){
+            System.out.println(e.getMessage());
         }
 
         //修改库存
@@ -72,8 +70,8 @@ public class Main {
             } else {
                 System.out.println("商品库存修改失败！！");
             }
-        }catch (SQLException e){
-            e.printStackTrace();
+        }catch (DatabaseException e){
+            System.out.println(e.getMessage());
         }
 
         //删除
@@ -83,16 +81,16 @@ public class Main {
             } else {
                 System.out.println("商品删除失败！！");
             }
-        }catch (SQLException e){
-            e.printStackTrace();
+        }catch (DatabaseException e){
+            System.out.println(e.getMessage());
         }
 
         //查库展示
         try {
             productList = productManager.findAll();
             System.out.println(productList);
-        } catch (SQLException e) {
-            e.printStackTrace();
+        } catch (DatabaseException e) {
+            System.out.println(e.getMessage());
         }
 
         System.out.println("-----------------------------------------------------");

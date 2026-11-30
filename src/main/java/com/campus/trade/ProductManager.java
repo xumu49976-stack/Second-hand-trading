@@ -1,5 +1,7 @@
 package com.campus.trade;
 
+import com.campus.trade.exception.DatabaseException;
+
 import java.sql.SQLException;
 import java.util.*;
 
@@ -36,36 +38,59 @@ public class ProductManager {
 
 
     //将商品添加入数据库
-    public boolean addProduct(Product p) throws SQLException {
-        return productDao.insert(p);
+    public boolean addProduct(Product p) {
+        try{
+            return productDao.insert(p);
+        }catch (SQLException e){
+            throw new DatabaseException("添加商品时数据库异常，请稍后再试", e);
+        }
     }
     //从数据库里拿到包含所有商品的List类
-    public List<Product> findAll() throws SQLException {
-        return productDao.findAll();
+    public List<Product> findAll() {
+        try{
+            return productDao.findAll();
+        }catch (SQLException e){
+            throw new DatabaseException("数据库异常，请稍后再试", e);
+        }
     }
 
     //根据ID更新库存
-    public boolean updateStock(long id, int stock) throws SQLException {
+    public boolean updateStock(long id, int stock) {
         if(stock < 0){
-            System.out.println("库存不能为负！");
-            return false;
+            throw new IllegalArgumentException("库存不能为负：" + stock);
         }
-        return productDao.updateStock(id, stock);
+        try {
+            return productDao.updateStock(id, stock);
+        }catch (SQLException e){
+            throw new DatabaseException("更新商品库存时数据库异常，请稍后再试", e);
+        }
     }
 
     //根据ID删除商品
-    public boolean deleteById(long id) throws SQLException {
-        return productDao.deleteById(id);
+    public boolean deleteById(long id) {
+        try{
+            return productDao.deleteById(id);
+        }catch (SQLException e){
+            throw new DatabaseException("删除商品时数据库异常，请稍后再试", e);
+        }
     }
 
     //按名称查看是否存在
-    public boolean exists(String name) throws SQLException {
-        return productDao.existsByName(name);
+    public boolean exists(String name) {
+        try{
+            return productDao.existsByName(name);
+        }catch (SQLException e){
+            throw new DatabaseException("数据库异常，请稍后再试", e);
+        }
     }
 
     //通过名称返回 同名商品list
-    public List<Product> searchByName(String name) throws SQLException {
-        return productDao.findByName(name);
+    public List<Product> searchByName(String name) {
+        try{
+            return productDao.findByName(name);
+        }catch (SQLException e){
+            throw new DatabaseException("数据库异常，请稍后再试", e);
+        }
     }
 
 }
