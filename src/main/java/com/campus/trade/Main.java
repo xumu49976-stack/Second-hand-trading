@@ -129,5 +129,24 @@ public class Main {
 
         System.out.println("当前登录状态: " + loginSession.isLoggedIn());
 
+
+ 
+
+        //演示代码
+        MemorySessionStore memorySessionStore = new MemorySessionStore();
+        String sessionId_1 = memorySessionStore.createSession(1);
+        System.out.println(memorySessionStore.findUserId(sessionId_1));
+        System.out.println(memorySessionStore.findUserId("aaa"));
+        memorySessionStore.invalidate(sessionId_1);
+        System.out.println(memorySessionStore.findUserId(sessionId_1));
+
+        //同一用户连开两个会话，invalidateAll(1) 之后两个都查不到
+        String sessionId_21 = memorySessionStore.createSession(2);
+        String sessionId_22 = memorySessionStore.createSession(2);
+        System.out.println(memorySessionStore.findUserId(sessionId_21));
+        System.out.println(memorySessionStore.findUserId(sessionId_22));
+        memorySessionStore.invalidateAll(2);
+        System.out.println(memorySessionStore.findUserId(sessionId_21));
+        System.out.println(memorySessionStore.findUserId(sessionId_22));
     }
 }
