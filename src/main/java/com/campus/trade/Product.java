@@ -29,6 +29,7 @@ public class Product {
     private String name;
     private BigDecimal price;
     private int stock;
+    private Long ownerId;
 
     public long getId() {
         return id;
@@ -80,8 +81,13 @@ public class Product {
         }
     }
 
+    public Long getOwnerId() { return ownerId; }
+    public void setOwnerId(Long ownerId) {
+        this.ownerId = ownerId;
+    }
+
     /** 仅供从数据库重建对象，业务代码请用 3 参构造 */
-    public Product(long id, String name, BigDecimal price, int stock) {
+    public Product(long id, String name, BigDecimal price, int stock, Long ownerId) {
         if(!this.setName(name)) {
             throw new IllegalArgumentException("商品名不能为空");
         }
@@ -92,10 +98,11 @@ public class Product {
             throw new IllegalArgumentException("库存不能为负：" + stock);
         }
         this.setId(id);
+        this.setOwnerId(ownerId);
     }
     //实例化构造
-    public Product(String name, BigDecimal price, int stock) {
-        this(0L, name, price, stock);   // 0 表示"还没入库"
+    public Product(String name, BigDecimal price, int stock, Long ownerId) {
+        this(0L, name, price, stock, ownerId);   // 0 表示"还没入库"
     }
 
     public void showProduct(){
@@ -155,6 +162,7 @@ public class Product {
                 ", name='" + name + '\'' +
                 ", price=" + price +
                 ", stock=" + stock +
+                ", ownerId=" + ownerId +
                 '}';
     }
 }

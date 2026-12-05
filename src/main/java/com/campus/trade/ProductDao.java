@@ -22,7 +22,8 @@ public class ProductDao {
                     String name = resultSet.getString("name");
                     BigDecimal price = resultSet.getBigDecimal("price");
                     int stock = resultSet.getInt("stock");
-                    Product product = new Product(id, name, price, stock);
+                    Long ownerId = resultSet.getObject("owner_id") != null ? resultSet.getLong("owner_id") : null;
+                    Product product = new Product(id, name, price, stock, ownerId);
                     productList.add(product);
                 }
             }
@@ -45,7 +46,8 @@ public class ProductDao {
                     String name = resultSet.getString("name");
                     BigDecimal price = resultSet.getBigDecimal("price");
                     int stock = resultSet.getInt("stock");
-                    Product product = new Product(id, name, price, stock);
+                    Long ownerId = resultSet.getObject("owner_id") != null ? resultSet.getLong("owner_id") : null;
+                    Product product = new Product(id, name, price, stock, ownerId);
                     return product;
                 }
             }
@@ -57,15 +59,17 @@ public class ProductDao {
     //根据商品名返回同名商品列表
     List<Product> findByName(String name) throws SQLException {
         List<Product> productList = new ArrayList<>();
-        String sql = "select id, name, price, stock from product where name = ?";
+        String sql = "select id, name, price, stock, owner_id from product where name = ?";
         try(Connection connection = dbUtil.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
         {
             preparedStatement.setString(1, name);
             try(ResultSet resultSet = preparedStatement.executeQuery();)
             {
+                Long ownerId = null;
                 while (resultSet.next()){
-                    Product product = new Product(resultSet.getLong("id"), resultSet.getString("name"), resultSet.getBigDecimal("price"), resultSet.getInt("stock"));
+                    ownerId = resultSet.getObject("owner_id") != null ? resultSet.getLong("owner_id") : null;
+                    Product product = new Product(resultSet.getLong("id"), resultSet.getString("name"), resultSet.getBigDecimal("price"), resultSet.getInt("stock"), ownerId);
                     productList.add(product);
                 }
             }
@@ -80,13 +84,18 @@ public class ProductDao {
         BigDecimal productPrice = product.getPrice();
         int productStock = product.getStock();
         int count = 0;
-        String sql = "insert into product (name, price, stock) values (?, ?, ?)";
+        Long ownerId = product.getOwnerId();
+        if (ownerId == null) {
+            throw new IllegalArgumentException("商品必须有归属（owner_id 不能为空）");
+        }
+        String sql = "insert into product (name, price, stock, owner_id) values (?, ?, ?, ?)";
         try(Connection connection = dbUtil.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS) )
         {
             preparedStatement.setString(1, productNamename);
             preparedStatement.setBigDecimal(2, productPrice);
             preparedStatement.setInt(3, productStock);
+            preparedStatement.setLong(4, ownerId);
             count = preparedStatement.executeUpdate();
             try (ResultSet keys = preparedStatement.getGeneratedKeys()) {   // ← 它也是 ResultSet，要关
                 if (keys.next()) {
@@ -144,6 +153,26 @@ public class ProductDao {
         }
 
         return count > 0;
+    }
+
+    //通过商品的owner_id找到同一个用户的所有商品
+    List<Product> findByOwner(long ownerId) throws SQLException {
+        List<Product> productList = new ArrayList<>();
+        String sql = "select * from product where owner_id = ?";
+        try( Connection connection = dbUtil.getConnection();
+            PreparedStatement preparedStatement = connection.prepareStatement(sql);)
+        {
+            preparedStatement.setLong(1, ownerId);
+            ResultSet resultSet = preparedStatement.executeQuery();
+            Long productOwnerId = null;
+            while (resultSet.next()){
+                productOwnerId = resultSet.getObject("owner_id") != null ? resultSet.getLong("owner_id") : null;
+                Product product = new Product(resultSet.getLong("id"), resultSet.getString("name"), resultSet.getBigDecimal("price"), resultSet.getInt("stock"), productOwnerId);
+                productList.add(product);
+            }
+        }
+
+        return productList;
     }
 
 }

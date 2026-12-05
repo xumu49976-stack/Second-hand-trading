@@ -2,6 +2,8 @@ package com.campus.trade;
 
 import com.campus.trade.exception.DatabaseException;
 import com.campus.trade.exception.LoginFailedException;
+import com.campus.trade.exception.NoPermissionException;
+import com.campus.trade.exception.ProductNotFoundException;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -38,7 +40,7 @@ public class Main {
             productList = productManager.findAll();
             System.out.println(productList);
         } catch (DatabaseException e) {
-            System.out.println(e.getMessage());
+            System.out.println(e.getMessage() + " | 原因：" + e.getCause());
         }
 
         //查询
@@ -46,13 +48,13 @@ public class Main {
             List<Product> products = productManager.searchByName("米雪");
             System.out.println(products);
         }catch (DatabaseException e){
-            System.out.println(e.getMessage());
+            System.out.println(e.getMessage() + " | 原因：" + e.getCause());
         }
 
         //增加
         long keyid = 0;
         try {
-            Product product = new Product("鸡腿", new BigDecimal("5.00"), 66);
+            Product product = new Product("鸡腿", new BigDecimal("5.00"), 66, 1L);
             if( productManager.addProduct(product) ){
                 System.out.println("商品增加成功！");
                 keyid = product.getId();
@@ -60,17 +62,19 @@ public class Main {
                 System.out.println("商品增加失败！！");
             }
         }catch (DatabaseException e){
-            System.out.println(e.getMessage());
+            System.out.println(e.getMessage() + " | 原因：" + e.getCause());
         }
 
-        //修改库存
+        // 修改
         try {
-            if( productManager.updateStock(keyid, 666) ){
+            if (productManager.updateStock(keyid, 88, 1)) {   // ownerId 与插入时一致
                 System.out.println("商品库存修改成功！");
             } else {
                 System.out.println("商品库存修改失败！！");
             }
-        }catch (DatabaseException e){
+        } catch (DatabaseException e) {
+            System.out.println(e.getMessage() + " | 原因：" + e.getCause());
+        } catch (NoPermissionException e) {
             System.out.println(e.getMessage());
         }
 
@@ -82,7 +86,7 @@ public class Main {
                 System.out.println("商品删除失败！！");
             }
         }catch (DatabaseException e){
-            System.out.println(e.getMessage());
+            System.out.println(e.getMessage() + " | 原因：" + e.getCause());
         }
 
         //查库展示
@@ -90,7 +94,7 @@ public class Main {
             productList = productManager.findAll();
             System.out.println(productList);
         } catch (DatabaseException e) {
-            System.out.println(e.getMessage());
+            System.out.println(e.getMessage() + " | 原因：" + e.getCause());
         }
 
         System.out.println("-----------------------------------------------------");
@@ -100,37 +104,8 @@ public class Main {
 
 
 
-        LoginSession loginSession = new LoginSession();
-        try{
-            User user = userManager.login("王林", "123");
-            loginSession.login(user.getId());
-            System.out.println("登录成功");
-        } catch (LoginFailedException e){
-            System.out.println(e.getMessage());
-        }
 
 
-        try{
-            User user = userManager.login("王林", "123456");
-            loginSession.login(user.getId());
-            System.out.println("登录成功");
-        } catch (LoginFailedException e){
-            System.out.println(e.getMessage());
-        }
-
-        try{
-            User user = userManager.login("许木", "123");
-            loginSession.login(user.getId());
-            System.out.println("登录成功");
-        } catch (LoginFailedException e){
-            System.out.println(e.getMessage());
-        }
-
-
-        System.out.println("当前登录状态: " + loginSession.isLoggedIn());
-
-
- 
 
         //演示代码
         MemorySessionStore memorySessionStore = new MemorySessionStore();
@@ -148,5 +123,33 @@ public class Main {
         memorySessionStore.invalidateAll(2);
         System.out.println(memorySessionStore.findUserId(sessionId_21));
         System.out.println(memorySessionStore.findUserId(sessionId_22));
+
+
+
+        //演示代码
+//        try{
+//            productManager.publish(1, new Product("火腿", new BigDecimal("1.00"), 7, 1));
+//            productManager.searchByName("火腿");
+//        }catch (DatabaseException e){
+//            System.out.println(e.getMessage());
+//        }
+
+        //修改库存
+        try {
+            if( productManager.updateStock(100, -666, 1) ){
+                System.out.println("商品库存修改成功！");
+            } else {
+                System.out.println("商品并发冲突或已被删除，更新失败！");
+            }
+        } catch (DatabaseException e){
+            System.out.println(e.getMessage() + " | 原因：" + e.getCause());
+        } catch (ProductNotFoundException e){
+            System.out.println(e.getMessage());
+        } catch (NoPermissionException e){
+            System.out.println(e.getMessage());
+        } catch (IllegalArgumentException e){
+            System.out.println(e.getMessage());
+        }
+
     }
 }
