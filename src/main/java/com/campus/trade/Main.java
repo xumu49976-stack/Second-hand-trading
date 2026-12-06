@@ -6,6 +6,7 @@ import com.campus.trade.exception.NoPermissionException;
 import com.campus.trade.exception.ProductNotFoundException;
 
 import java.math.BigDecimal;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -103,6 +104,18 @@ public class Main {
         UserManager userManager = new UserManager(userDao);
 
 
+        //登录演示
+        try{
+            User user1 = userManager.login("王林", "123");
+            if(user1 != null){
+                System.out.println("登录成功!");
+            }
+        }catch (DatabaseException e){
+            System.out.println(e.getMessage());
+        }catch (LoginFailedException e){
+            System.out.println(e.getMessage());
+        }
+
 
 
 
@@ -126,17 +139,27 @@ public class Main {
 
 
 
-        //演示代码
-//        try{
-//            productManager.publish(1, new Product("火腿", new BigDecimal("1.00"), 7, 1));
-//            productManager.searchByName("火腿");
-//        }catch (DatabaseException e){
-//            System.out.println(e.getMessage());
-//        }
 
-        //修改库存
+        //演示更新库存为负
         try {
-            if( productManager.updateStock(100, -666, 1) ){
+            if( productManager.updateStock(26, -666, 1) ){
+                System.out.println("商品库存修改成功！");
+            } else {
+                System.out.println("商品并发冲突或已被删除，更新失败！");
+            }
+        } catch (DatabaseException e){
+            System.out.println(e.getMessage() + " | 原因：" + e.getCause());
+        } catch (ProductNotFoundException e){
+            System.out.println(e.getMessage());
+        } catch (NoPermissionException e){
+            System.out.println(e.getMessage());
+        } catch (IllegalArgumentException e){
+            System.out.println(e.getMessage());
+        }
+
+        //演示商品不存在时更新库存
+        try {
+            if( productManager.updateStock(100, 666, 1) ){
                 System.out.println("商品库存修改成功！");
             } else {
                 System.out.println("商品并发冲突或已被删除，更新失败！");

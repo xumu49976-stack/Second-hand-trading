@@ -58,24 +58,19 @@ public class ProductManager {
 
     //根据ID更新库存
     public boolean updateStock(long id, int stock, long ownerId) {
-        //要更新库存的商品不存在则返回false
-        try{
-            if( productDao.findById(id) == null ){
-                throw new ProductNotFoundException("此商品不存在！");
-            }
-        }catch (SQLException e){
-            throw new DatabaseException("更新商品库存时数据库异常，请稍后再试", e);
+        if(stock < 0){
+            throw new IllegalArgumentException("库存不能为负：" + stock);
         }
         try{
             Product existing = productDao.findById(id);
-            if (existing == null || !Objects.equals(existing.getOwnerId(), ownerId)) {
+            if (existing == null) {
+                throw new ProductNotFoundException("此商品不存在！");
+            }
+            if (!Objects.equals(existing.getOwnerId(), ownerId)) {
                 throw new NoPermissionException("无权修改不是自己的商品");
             }
         }catch (SQLException e){
             throw new DatabaseException("更新商品库存时数据库异常，请稍后再试", e);
-        }
-        if(stock < 0){
-            throw new IllegalArgumentException("库存不能为负：" + stock);
         }
         try {
             return productDao.updateStock(id, stock);
