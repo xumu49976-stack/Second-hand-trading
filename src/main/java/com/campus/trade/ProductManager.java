@@ -116,4 +116,28 @@ public class ProductManager {
         }
     }
 
+    //查找商品详情
+    public Product getDetail(long id){
+        try{
+            Product product = productDao.findById(id);
+            if(product == null){
+                throw new ProductNotFoundException("此商品不存在！");
+            }
+            return product;
+        } catch (SQLException e){
+            throw new DatabaseException("数据库异常，请稍后再试", e);
+        }
+    }
+
+    //根据偏移量(offset)和每页大小(size)进行分页查询
+    public List<Product> findPage(int offset, int size) {
+        try{
+            List<Product> productList = productDao.findPage(offset, size);
+            return productList;
+        } catch (SQLException e){
+            throw new DatabaseException("数据库异常，请稍后再试", e);
+        }
+    }
+
+
 }

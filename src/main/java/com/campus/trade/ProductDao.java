@@ -59,11 +59,11 @@ public class ProductDao {
     //根据商品名返回同名商品列表
     List<Product> findByName(String name) throws SQLException {
         List<Product> productList = new ArrayList<>();
-        String sql = "select id, name, price, stock, owner_id from product where name = ?";
+        String sql = "select id, name, price, stock, owner_id from product where name like ?";
         try(Connection connection = dbUtil.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
         {
-            preparedStatement.setString(1, name);
+            preparedStatement.setString(1,"%" + name + "%");
             try(ResultSet resultSet = preparedStatement.executeQuery();)
             {
                 Long ownerId = null;
@@ -163,12 +163,41 @@ public class ProductDao {
             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
         {
             preparedStatement.setLong(1, ownerId);
-            ResultSet resultSet = preparedStatement.executeQuery();
-            Long productOwnerId = null;
-            while (resultSet.next()){
-                productOwnerId = resultSet.getObject("owner_id") != null ? resultSet.getLong("owner_id") : null;
-                Product product = new Product(resultSet.getLong("id"), resultSet.getString("name"), resultSet.getBigDecimal("price"), resultSet.getInt("stock"), productOwnerId);
-                productList.add(product);
+            try(ResultSet resultSet = preparedStatement.executeQuery()) {
+                Long productOwnerId = null;
+                while (resultSet.next()){
+                    productOwnerId = resultSet.getObject("owner_id") != null ? resultSet.getLong("owner_id") : null;
+                    Product product = new Product(resultSet.getLong("id"), resultSet.getString("name"), resultSet.getBigDecimal("price"), resultSet.getInt("stock"), productOwnerId);
+                    productList.add(product);
+                }
+            }
+        }
+
+        return productList;
+    }
+
+    //根据偏移量(offset)和每页大小(size)进行分页查询
+    List<Product> findPage(int offset, int size) throws SQLException {
+        if (offset < 0) {
+            offset = 0;
+        }
+        if (size <= 0 || size > 100) { // 限制最大每页100条
+            size = 10; // 默认值
+        }
+        List<Product> productList = new ArrayList<>();
+        String sql = "select * from product limit ?, ?";
+        try( Connection connection = dbUtil.getConnection();
+            PreparedStatement preparedStatement = connection.prepareStatement(sql);)
+        {
+            preparedStatement.setInt(1, offset);
+            preparedStatement.setInt(2, size);
+            try(ResultSet resultSet = preparedStatement.executeQuery()) {
+                Long productOwnerId = null;
+                while (resultSet.next()){
+                    productOwnerId = resultSet.getObject("owner_id") != null ? resultSet.getLong("owner_id") : null;
+                    Product product = new Product(resultSet.getLong("id"), resultSet.getString("name"), resultSet.getBigDecimal("price"), resultSet.getInt("stock"), productOwnerId);
+                    productList.add(product);
+                }
             }
         }
 

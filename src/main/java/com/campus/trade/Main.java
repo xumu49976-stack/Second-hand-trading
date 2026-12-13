@@ -48,7 +48,7 @@ public class Main {
         try {
             List<Product> products = productManager.searchByName("米雪");
             System.out.println(products);
-        }catch (DatabaseException e){
+        } catch (DatabaseException e) {
             System.out.println(e.getMessage() + " | 原因：" + e.getCause());
         }
 
@@ -56,13 +56,13 @@ public class Main {
         long keyid = 0;
         try {
             Product product = new Product("鸡腿", new BigDecimal("5.00"), 66, 1L);
-            if( productManager.addProduct(product) ){
+            if (productManager.addProduct(product)) {
                 System.out.println("商品增加成功！");
                 keyid = product.getId();
             } else {
                 System.out.println("商品增加失败！！");
             }
-        }catch (DatabaseException e){
+        } catch (DatabaseException e) {
             System.out.println(e.getMessage() + " | 原因：" + e.getCause());
         }
 
@@ -81,12 +81,12 @@ public class Main {
 
         //删除
         try {
-            if( productManager.deleteById(keyid) ){
+            if (productManager.deleteById(keyid)) {
                 System.out.println("商品删除成功！");
             } else {
                 System.out.println("商品删除失败！！");
             }
-        }catch (DatabaseException e){
+        } catch (DatabaseException e) {
             System.out.println(e.getMessage() + " | 原因：" + e.getCause());
         }
 
@@ -105,19 +105,16 @@ public class Main {
 
 
         //登录演示
-        try{
+        try {
             User user1 = userManager.login("王林", "123");
-            if(user1 != null){
+            if (user1 != null) {
                 System.out.println("登录成功!");
             }
-        }catch (DatabaseException e){
+        } catch (DatabaseException e) {
             System.out.println(e.getMessage());
-        }catch (LoginFailedException e){
+        } catch (LoginFailedException e) {
             System.out.println(e.getMessage());
         }
-
-
-
 
 
         //演示代码
@@ -138,41 +135,68 @@ public class Main {
         System.out.println(memorySessionStore.findUserId(sessionId_22));
 
 
-
-
         //演示更新库存为负
         try {
-            if( productManager.updateStock(26, -666, 1) ){
+            if (productManager.updateStock(26, -666, 1)) {
                 System.out.println("商品库存修改成功！");
             } else {
                 System.out.println("商品并发冲突或已被删除，更新失败！");
             }
-        } catch (DatabaseException e){
+        } catch (DatabaseException e) {
             System.out.println(e.getMessage() + " | 原因：" + e.getCause());
-        } catch (ProductNotFoundException e){
+        } catch (ProductNotFoundException e) {
             System.out.println(e.getMessage());
-        } catch (NoPermissionException e){
+        } catch (NoPermissionException e) {
             System.out.println(e.getMessage());
-        } catch (IllegalArgumentException e){
+        } catch (IllegalArgumentException e) {
             System.out.println(e.getMessage());
         }
 
         //演示商品不存在时更新库存
         try {
-            if( productManager.updateStock(100, 666, 1) ){
+            if (productManager.updateStock(100, 666, 1)) {
                 System.out.println("商品库存修改成功！");
             } else {
                 System.out.println("商品并发冲突或已被删除，更新失败！");
             }
-        } catch (DatabaseException e){
+        } catch (DatabaseException e) {
             System.out.println(e.getMessage() + " | 原因：" + e.getCause());
-        } catch (ProductNotFoundException e){
+        } catch (ProductNotFoundException e) {
             System.out.println(e.getMessage());
-        } catch (NoPermissionException e){
+        } catch (NoPermissionException e) {
             System.out.println(e.getMessage());
-        } catch (IllegalArgumentException e){
+        } catch (IllegalArgumentException e) {
             System.out.println(e.getMessage());
         }
+
+        //演示查找商品详情
+        try {
+            System.out.println(productManager.getDetail(1));
+            System.out.println(productManager.getDetail(9999));
+        } catch (DatabaseException e) {
+            System.out.println(e.getMessage() + " | 原因：" + e.getCause());
+        } catch (ProductNotFoundException e) {
+            System.out.println(e.getMessage());
+        }
+
+        //演示分页查询
+        try {
+            // 查第一页
+            System.out.println("--- 第一页 ---");
+            List<Product> productList_1 = productManager.findPage(0, 2);
+            System.out.println(productList_1);
+
+            // 查第二页
+            System.out.println("--- 第二页 ---");
+            List<Product> productList_2 = productManager.findPage(2, 2);
+            System.out.println(productList_2);
+
+        } catch (DatabaseException e) {
+            // 只要其中任何一个查询失败，统一在这里处理
+            System.out.println("分页查询发生异常: " + e.getMessage() + " | 原因：" + e.getCause());
+        }
+
+
 
     }
 }
