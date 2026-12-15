@@ -171,8 +171,8 @@ public class Main {
 
         //演示查找商品详情
         try {
-            System.out.println(productManager.getDetail(1));
-            System.out.println(productManager.getDetail(9999));
+            System.out.println(productManager.findById(1));
+            System.out.println(productManager.findById(9999));
         } catch (DatabaseException e) {
             System.out.println(e.getMessage() + " | 原因：" + e.getCause());
         } catch (ProductNotFoundException e) {
@@ -196,6 +196,25 @@ public class Main {
             System.out.println("分页查询发生异常: " + e.getMessage() + " | 原因：" + e.getCause());
         }
 
+        //演示查询商品详细信息（包括卖家）
+        try{
+            ProductDetail productDetail_1 = productManager.getDetail(26);
+            System.out.println("商品细节：");
+            System.out.println(productDetail_1);
+        } catch (ProductNotFoundException e){
+            System.out.println(e.getMessage());
+        } catch (DatabaseException e){
+            System.out.println(e.getMessage() + " | 原因：" + e.getCause());
+        }
+        try{
+            ProductDetail productDetail_1 = productManager.getDetail(999);
+            System.out.println("商品细节：");
+            System.out.println(productDetail_1);
+        } catch (ProductNotFoundException e){
+            System.out.println(e.getMessage());
+        } catch (DatabaseException e){
+            System.out.println(e.getMessage() + " | 原因：" + e.getCause());
+        }
 
 
     }

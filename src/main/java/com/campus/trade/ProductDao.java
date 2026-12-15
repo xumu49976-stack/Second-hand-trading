@@ -155,6 +155,30 @@ public class ProductDao {
         return count > 0;
     }
 
+    //查找商品详情（包括卖家）
+    ProductDetail getDetail(long id) throws SQLException{
+        String sql = "select p.id, p.name, p.price, p.stock, u.nickname " +
+                "from product p left join users u on p.owner_id = u.id " +
+                "where p.id = ?";
+        try(Connection connection = dbUtil.getConnection();
+            PreparedStatement preparedStatement = connection.prepareStatement(sql))
+        {
+            preparedStatement.setLong(1, id);
+            try(ResultSet resultSet = preparedStatement.executeQuery()) {
+                if(resultSet.next()){
+                    ProductDetail productDetail = new ProductDetail(resultSet.getLong("id"),
+                            resultSet.getString("name"),
+                            resultSet.getBigDecimal("price"),
+                            resultSet.getInt("stock"),
+                            resultSet.getString("nickname") );
+                    return productDetail;
+                }
+            }
+        }
+
+        return null;
+    }
+
     //通过商品的owner_id找到同一个用户的所有商品
     List<Product> findByOwner(long ownerId) throws SQLException {
         List<Product> productList = new ArrayList<>();
@@ -167,7 +191,11 @@ public class ProductDao {
                 Long productOwnerId = null;
                 while (resultSet.next()){
                     productOwnerId = resultSet.getObject("owner_id") != null ? resultSet.getLong("owner_id") : null;
-                    Product product = new Product(resultSet.getLong("id"), resultSet.getString("name"), resultSet.getBigDecimal("price"), resultSet.getInt("stock"), productOwnerId);
+                    Product product = new Product(resultSet.getLong("id"),
+                            resultSet.getString("name"),
+                            resultSet.getBigDecimal("price"),
+                            resultSet.getInt("stock"),
+                            productOwnerId );
                     productList.add(product);
                 }
             }
@@ -195,7 +223,11 @@ public class ProductDao {
                 Long productOwnerId = null;
                 while (resultSet.next()){
                     productOwnerId = resultSet.getObject("owner_id") != null ? resultSet.getLong("owner_id") : null;
-                    Product product = new Product(resultSet.getLong("id"), resultSet.getString("name"), resultSet.getBigDecimal("price"), resultSet.getInt("stock"), productOwnerId);
+                    Product product = new Product(resultSet.getLong("id"),
+                            resultSet.getString("name"),
+                            resultSet.getBigDecimal("price"),
+                            resultSet.getInt("stock"),
+                            productOwnerId );
                     productList.add(product);
                 }
             }

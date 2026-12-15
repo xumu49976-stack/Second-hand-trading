@@ -4,6 +4,7 @@ import com.campus.trade.exception.DatabaseException;
 import com.campus.trade.exception.NoPermissionException;
 import com.campus.trade.exception.ProductNotFoundException;
 
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.*;
 
@@ -117,13 +118,26 @@ public class ProductManager {
     }
 
     //查找商品详情
-    public Product getDetail(long id){
+    public Product findById(long id){
         try{
             Product product = productDao.findById(id);
             if(product == null){
                 throw new ProductNotFoundException("此商品不存在！");
             }
             return product;
+        } catch (SQLException e){
+            throw new DatabaseException("数据库异常，请稍后再试", e);
+        }
+    }
+
+    //查找商品详情（包括卖家）
+    public ProductDetail getDetail(long id) {
+        try{
+            ProductDetail productDetail = productDao.getDetail(id);
+            if(productDetail == null){
+                throw new ProductNotFoundException("此商品不存在！");
+            }
+            return productDetail;
         } catch (SQLException e){
             throw new DatabaseException("数据库异常，请稍后再试", e);
         }
