@@ -205,35 +205,54 @@ public class ProductDao {
     }
 
     //根据偏移量(offset)和每页大小(size)进行分页查询
-    List<Product> findPage(int offset, int size) throws SQLException {
+    List<ProductDetail> findPage(int offset, int size) throws SQLException {
         if (offset < 0) {
             offset = 0;
         }
         if (size <= 0 || size > 100) { // 限制最大每页100条
             size = 10; // 默认值
         }
-        List<Product> productList = new ArrayList<>();
-        String sql = "select * from product limit ?, ?";
+        List<ProductDetail> productList = new ArrayList<>();
+        String sql = "select p.id, p.name, p.price, p.stock, u.nickname " +
+                "from product p left join users u on p.owner_id = u.id " +
+                "limit ?, ?";
         try( Connection connection = dbUtil.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
         {
             preparedStatement.setInt(1, offset);
             preparedStatement.setInt(2, size);
             try(ResultSet resultSet = preparedStatement.executeQuery()) {
-                Long productOwnerId = null;
                 while (resultSet.next()){
-                    productOwnerId = resultSet.getObject("owner_id") != null ? resultSet.getLong("owner_id") : null;
-                    Product product = new Product(resultSet.getLong("id"),
+                    ProductDetail productDetail = new ProductDetail(resultSet.getLong("id"),
                             resultSet.getString("name"),
                             resultSet.getBigDecimal("price"),
                             resultSet.getInt("stock"),
-                            productOwnerId );
-                    productList.add(product);
+                            resultSet.getString("nickname") );
+                    productList.add(productDetail);
                 }
             }
         }
 
         return productList;
+    }
+
+    //求商品总数（前端算页数）
+    long countAll() throws SQLException {
+        long count = 0;
+        String sql = "select count(*) from product";
+        try ( Connection connection = dbUtil.getConnection();
+            PreparedStatement preparedStatement = connection.prepareStatement(sql))
+        {
+            try ( ResultSet resultSet = preparedStatement.executeQuery()) {
+                if (resultSet.next()) {
+                    count = resultSet.getLong(1);
+                }else {
+                    return 0;
+                }
+            }
+        }
+
+        return count;
     }
 
 }

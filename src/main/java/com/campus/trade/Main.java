@@ -179,21 +179,28 @@ public class Main {
             System.out.println(e.getMessage());
         }
 
-        //演示分页查询
+        //演示分页查询及总数
         try {
             // 查第一页
             System.out.println("--- 第一页 ---");
-            List<Product> productList_1 = productManager.findPage(0, 2);
+            List<ProductDetail> productList_1 = productManager.findPage(0, 2);
             System.out.println(productList_1);
 
             // 查第二页
             System.out.println("--- 第二页 ---");
-            List<Product> productList_2 = productManager.findPage(2, 2);
+            List<ProductDetail> productList_2 = productManager.findPage(2, 2);
             System.out.println(productList_2);
 
         } catch (DatabaseException e) {
             // 只要其中任何一个查询失败，统一在这里处理
             System.out.println("分页查询发生异常: " + e.getMessage() + " | 原因：" + e.getCause());
+        }
+        //查询总数
+        try{
+            long count = productManager.countAll();
+            System.out.println("商品总数：" + count);
+        } catch (DatabaseException e){
+            System.out.println(e.getMessage() + " | 原因：" + e.getCause());
         }
 
         //演示查询商品详细信息（包括卖家）

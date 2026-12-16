@@ -144,10 +144,19 @@ public class ProductManager {
     }
 
     //根据偏移量(offset)和每页大小(size)进行分页查询
-    public List<Product> findPage(int offset, int size) {
+    public List<ProductDetail> findPage(int offset, int size) {
         try{
-            List<Product> productList = productDao.findPage(offset, size);
+            List<ProductDetail> productList = productDao.findPage(offset, size);
             return productList;
+        } catch (SQLException e){
+            throw new DatabaseException("数据库异常，请稍后再试", e);
+        }
+    }
+
+    //查商品总数
+    public long countAll() {
+        try{
+            return productDao.countAll();
         } catch (SQLException e){
             throw new DatabaseException("数据库异常，请稍后再试", e);
         }
