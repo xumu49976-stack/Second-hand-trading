@@ -80,10 +80,17 @@ public class ProductManager {
         }
     }
 
-    //根据ID删除商品
-    public boolean deleteById(long id) {
+    //根据ID删除商品（传发布之Id匹配权限）
+    public boolean deleteById(long id, long ownerId) {
         try{
-            return productDao.deleteById(id);
+            Product existing = productDao.findById(id);
+            if (existing == null) {
+                throw new ProductNotFoundException("此商品不存在！");
+            }
+            if (!Objects.equals(existing.getOwnerId(), ownerId)) {
+                throw new NoPermissionException("无权删除不是自己的商品");
+            }
+            return productDao.deleteById(id, ownerId);
         }catch (SQLException e){
             throw new DatabaseException("删除商品时数据库异常，请稍后再试", e);
         }

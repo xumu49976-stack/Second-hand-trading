@@ -56,14 +56,20 @@ public class ProductDao {
         return null;
     }
 
-    //根据商品名返回同名商品列表
+    //根据商品名模糊匹配
     List<Product> findByName(String name) throws SQLException {
         List<Product> productList = new ArrayList<>();
         String sql = "select id, name, price, stock, owner_id from product where name like ?";
         try(Connection connection = dbUtil.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
         {
-            preparedStatement.setString(1,"%" + name + "%");
+            // 先转义反斜杠，再转义 % 和 _
+            String escapedName = name
+                    .replace("\\", "\\\\")
+                    .replace("%", "\\%")
+                    .replace("_", "\\_");
+
+            preparedStatement.setString(1,"%" + escapedName + "%");
             try(ResultSet resultSet = preparedStatement.executeQuery();)
             {
                 Long ownerId = null;
@@ -141,14 +147,15 @@ public class ProductDao {
         return count > 0;
     }
 
-    //根据传入商品ID删除数据库商品
-    boolean deleteById(long id) throws SQLException {
-        String sql = "delete from product where id = ?";
+    //根据发布者的ID删除数据库里对应id商品
+    boolean deleteById(long id, long ownerId) throws SQLException {
+        String sql = "delete from product where id = ? and owner_id = ?";
         int count = 0;
         try(Connection connection = dbUtil.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
         {
             preparedStatement.setLong(1, id);
+            preparedStatement.setLong(2, ownerId);
             count = preparedStatement.executeUpdate();
         }
 
@@ -215,7 +222,7 @@ public class ProductDao {
         List<ProductDetail> productList = new ArrayList<>();
         String sql = "select p.id, p.name, p.price, p.stock, u.nickname " +
                 "from product p left join users u on p.owner_id = u.id " +
-                "limit ?, ?";
+                "order by p.id ASC limit ?, ?";
         try( Connection connection = dbUtil.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
         {

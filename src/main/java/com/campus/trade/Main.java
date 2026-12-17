@@ -81,14 +81,18 @@ public class Main {
 
         //删除
         try {
-            if (productManager.deleteById(keyid)) {
+            if (productManager.deleteById(keyid, 100)) {
                 System.out.println("商品删除成功！");
             } else {
                 System.out.println("商品删除失败！！");
             }
+        } catch (NoPermissionException e){
+            System.out.println(e.getMessage());
         } catch (DatabaseException e) {
             System.out.println(e.getMessage() + " | 原因：" + e.getCause());
         }
+        //删掉前文垃圾商品
+        productManager.deleteById(keyid, 1);
 
         //查库展示
         try {
@@ -185,14 +189,15 @@ public class Main {
             System.out.println("--- 第一页 ---");
             List<ProductDetail> productList_1 = productManager.findPage(0, 2);
             System.out.println(productList_1);
-
+        } catch (DatabaseException e) {
+            System.out.println("分页查询发生异常: " + e.getMessage() + " | 原因：" + e.getCause());
+        }
+        try{
             // 查第二页
             System.out.println("--- 第二页 ---");
             List<ProductDetail> productList_2 = productManager.findPage(2, 2);
             System.out.println(productList_2);
-
         } catch (DatabaseException e) {
-            // 只要其中任何一个查询失败，统一在这里处理
             System.out.println("分页查询发生异常: " + e.getMessage() + " | 原因：" + e.getCause());
         }
         //查询总数
