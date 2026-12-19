@@ -59,11 +59,11 @@ public class ProductDao {
     //根据商品名模糊匹配
     List<Product> findByName(String name) throws SQLException {
         List<Product> productList = new ArrayList<>();
-        String sql = "select id, name, price, stock, owner_id from product where name like ?";
+        String sql = "select id, name, price, stock, owner_id from product where name like ? ESCAPE '\\\\' ";
         try(Connection connection = dbUtil.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
         {
-            // 先转义反斜杠，再转义 % 和 _
+            // 先转义反斜杠，再转义 % 和 _（将用户输入的name里的\变成\\，%变成\%，_变成\_  保证不被MySql当作通配符）
             String escapedName = name
                     .replace("\\", "\\\\")
                     .replace("%", "\\%")
