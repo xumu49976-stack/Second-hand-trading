@@ -17,6 +17,26 @@ public class ProductDetail {
         this.ownerNickname = ownerNickname;
     }
 
+    public long getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public BigDecimal getPrice() {
+        return price;
+    }
+
+    public int getStock() {
+        return stock;
+    }
+
+    public String getOwnerNickname() {
+        return ownerNickname;
+    }
+
     @Override
     public String toString() {
         return "ProductDetail{" +
