@@ -104,6 +104,9 @@ public class Product {
     public Product(String name, BigDecimal price, int stock, Long ownerId) {
         this(0L, name, price, stock, ownerId);   // 0 表示"还没入库"
     }
+    public Product(String name, BigDecimal price, int stock) {
+        this(0L, name, price, stock, null);   // 0 表示"还没入库"
+    }
 
     public void showProduct(){
         StringBuilder productInformation = new StringBuilder();

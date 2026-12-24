@@ -91,9 +91,7 @@ public class ProductDao {
         int productStock = product.getStock();
         int count = 0;
         Long ownerId = product.getOwnerId();
-        if (ownerId == null) {
-            throw new IllegalArgumentException("商品必须有归属（owner_id 不能为空）");
-        }
+
         String sql = "insert into product (name, price, stock, owner_id) values (?, ?, ?, ?)";
         try(Connection connection = dbUtil.getConnection();
             PreparedStatement preparedStatement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS) )

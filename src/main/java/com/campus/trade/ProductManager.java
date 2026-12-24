@@ -116,6 +116,21 @@ public class ProductManager {
 
     //发布商品
     public boolean publish(Long ownerId, Product p){
+        if (ownerId == null || ownerId <= 0) {
+            throw new IllegalArgumentException("发布者无效，不能发布商品");
+        }
+        if (p == null) {
+            throw new IllegalArgumentException("商品不能为空");
+        }
+        if (p.getId() != 0) {
+            throw new IllegalArgumentException("只能发布尚未入库的新商品");
+        }
+
+        Long owner = p.getOwnerId();
+        if (owner != null && !owner.equals(ownerId)) {
+            throw new NoPermissionException("不能以其他用户身份发布商品");
+        }
+
         p.setOwnerId(ownerId);
         try{
             return productDao.insert(p);

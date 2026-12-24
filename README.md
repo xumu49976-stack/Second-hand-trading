@@ -11,7 +11,7 @@
 | 功能        | 说明                                                                                                                                                   |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 用户注册 / 登录 | 用户名数据库唯一（`UNIQUE`）；注册先预检再入库，并用 `SQLIntegrityConstraintViolationException` 兜底；密码使用 BCrypt 哈希，不保存明文；登录失败统一抛 `LoginFailedException`                     |
-| 发布商品      | 商品带 `owner_id` 外键关联发布者；`ProductManager.publish(ownerId, product)` 发布商品                                                                               |
+| 发布商品      | 商品带 `owner_id` 外键关联发布者；`ProductManager.publish(ownerId, product)` 校验发布者并设置归属后入库                                                                         |
 | 商品详情      | 通过 `ProductDetail` 返回商品和卖家昵称，`ProductDao.getDetail` 使用关联查询读取 `users.nickname`                                                                        |
 | 列表分页 + 总数 | `ProductManager.findPage(offset, size)` 与 `countAll()`，列表按商品 id 排序，一次 join 带出卖家昵称                                                                    |
 | 模糊搜索      | `findByName` 使用参数化 `LIKE`，对 `%`、`_`、`\` 转义，并以 `ESCAPE '\\'` 显式声明转义符                                                                                  |
@@ -20,6 +20,22 @@
 | 会话        | `MemorySessionStore` 保存 `sessionId → UserSession(userId, expiresAt)`；`sessionId` 用 `UUID.randomUUID()` 生成，默认 30 分钟 TTL，支持注入时间源 `LongSupplier` 做确定性测试 |
 
 异常约定：DAO 抛出受检的 `SQLException`；Manager 捕获后包装为 `DatabaseException`（保留 `cause` 原始堆栈）；可预期的业务失败使用业务异常，例如 `UsernameAlreadyExistsException`、`LoginFailedException`、`NoPermissionException`、`ProductNotFoundException`、`InvalidPriceException`。
+
+## V0.3 验收清单
+
+> 建议在 `second_hand` 已按 01→02→03 初始化、且已准备测试用户和商品的前提下逐条验证；数据库结果可在 DBeaver 中用 SQL 核对。
+
+| # | 功能 | 对应类 / 方法 | 怎么验证 |
+| --- | --- | --- | --- |
+| 1 | 用户注册 / 登录 | `UserManager.register(username, plainPassword, nickname)`、`UserManager.login(username, plainPassword)`；`UserDao.register` / `existsByUsername` / `findByUsername`；`BCryptPasswordEncoder` | 用新用户名注册 → 返回 `true`；查 `SELECT username, password_hash FROM users`，`password_hash` 应是 `$2` 开头的 BCrypt 串且不等于明文；用同一用户名再注册 → `UsernameAlreadyExistsException`；正确密码登录 → 返回 `User`；错误密码或不存在用户登录 → `LoginFailedException`（消息为“用户名或密码错误”）。 |
+| 2 | 发布商品（归属） | `ProductManager.publish(Long ownerId, Product p)` → `ProductDao.insert(Product)`；三参 `Product(name, price, stock)` 创建 owner 为 `null` 的草稿 | 用已登录用户 id（确保 `users` 表存在该 id，例如 1）调用 `publish(1L, new Product("紫薯", new BigDecimal("9.1"), 78))` → 返回 `true` 且 `p.getId() != 0`；查 `SELECT id, name, owner_id FROM product WHERE id = p.getId()`，`owner_id` 等于发布者 id。异常分支：草稿先 `setOwnerId(2L)` 再 `publish(1L, p)` → `NoPermissionException`；`ownerId` 为 `null` 或 `<= 0` → `IllegalArgumentException`；对已入库（`id != 0`）的商品再 publish → `IllegalArgumentException`。 |
+| 3 | 商品详情（含卖家昵称） | `ProductManager.getDetail(long id)` → `ProductDao.getDetail(long id)` → `ProductDetail`（`getId` / `getName` / `getPrice` / `getStock` / `getOwnerNickname`） | 查一个有归属的商品：`ProductDetail d = productManager.getDetail(id)`，字段与 `product` 行一致，`d.getOwnerNickname()` 等于 `users.nickname`；查不存在的 id（如 `9999`）→ `ProductNotFoundException`。SQL 核对：`SELECT p.id, p.name, u.nickname FROM product p LEFT JOIN users u ON p.owner_id = u.id WHERE p.id = ?`。 |
+| 4 | 列表分页 + 总数 | `ProductManager.findPage(int offset, int size)`、`ProductManager.countAll()` → `ProductDao.findPage` / `countAll`；列表元素为 `ProductDetail` | 调 `findPage(0, 2)` 与 `findPage(2, 2)`：元素按 `id` 升序、不重复，每页最多 2 条且带卖家昵称；`countAll()` 等于 `SELECT COUNT(*) FROM product`。边界：`offset < 0` 按 0 处理；`size <= 0` 或 `size > 100` 回退为 10。 |
+| 5 | 模糊搜索（通配符转义） | `ProductManager.searchByName(String name)` → `ProductDao.findByName(String name)`（参数化 `LIKE` + 转义 `\`、`%`、`_` + 显式 `ESCAPE`）；`ProductManager.exists(String name)` | `searchByName("米")` / `searchByName("米雪")` 返回名称包含关键字的商品；在测试数据里搜 `"%"`、`"_"`：应只匹配名称里真的含有这些字符的行，不能返回全表；名称含反斜杠时也不会报错。结果应为 `List<Product>`，无匹配返回空列表。 |
+| 6 | 修改库存权限 | `ProductManager.updateStock(long id, int stock, long ownerId)` → `ProductDao.updateStock(long id, int stock)` | 用 owner 的 `id` 和 `ownerId` 调 `updateStock(id, 新的非负库存, ownerId)` → 返回 `true`，数据库该行 `stock` 已变；换成别人的 `ownerId` → `NoPermissionException` 且库存不变；`stock < 0` → `IllegalArgumentException`；商品不存在（如 `id = 9999`）→ `ProductNotFoundException`。 |
+| 7 | 删除权限 | `ProductManager.deleteById(long id, long ownerId)`；`ProductDao.deleteById(long id, long ownerId)`（SQL 带 `id = ? AND owner_id = ?`） | 新建或选一个测试商品：用错误的 `ownerId` 调 `deleteById(id, 别人的id)` → `NoPermissionException`，数据库里该行仍在；用正确 `ownerId` → 返回 `true` 且该行消失；删除不存在的 id → `ProductNotFoundException`。验证结束把测试数据清理掉，保证商品总数回到验证前。 |
+
+**7 项之外 · 内存会话**：`MemorySessionStore.createSession(long userId)`、`findUserId(String sessionId)`、`invalidate(String sessionId)`、`invalidateAll(long userId)`；`UserSession` 保存 `userId` 与 `expiresAtMillis`。验证：`mvn test` 中的 `MemorySessionStoreTest` 与 `UserSessionTest` 覆盖创建、查询、登出、批量失效、默认 30 分钟 TTL，以及用注入的 `LongSupplier` 假时钟推进到过期时刻（`>=` 即失效）。手动验证：`createSession` 后 `findUserId(id)` 返回 userId，`invalidate(id)` 后返回 `null`。
 
 ## 技术栈
 
@@ -131,7 +147,7 @@ jdbc.password=你的MySQL密码
 2. 确认 Project SDK 为 JDK 17，并等待 Maven 下载完依赖；
 3. 打开 `src/main/java/com/campus/trade/Main.java`，运行 `main()` 方法。
 
-> `Main` 是开发期的控制台演示脚本，不是完整的命令行菜单。它硬编码了演示数据：登录用用户 `王林` / 密码 `123`（`users.id = 1`），库存修改和详情演示用商品 `id = 26`（`owner_id = 1`），另用 `id = 100`、`9999` 等不存在的 id 演示失败分支。01~03 初始化脚本不会创建这些数据（`users` 表为空，初始 3 条商品的 `owner_id` 都是 NULL）；全新建库后要先按这些值准备数据（或改 `Main` 里的硬编码），否则相关演示只会打印“此商品不存在”等提示。只想验证核心逻辑时，`mvn test` 的单元测试不依赖数据库。
+> `Main` 是开发期的控制台演示脚本，不是完整的命令行菜单：它演示 V0.3 全流程——注册用户 `灭霸` / `787878`（昵称 `扎啤`）、同名注册被拒、登录（密码对 / 错 / 不存在）、发布商品 `紫薯`、详情、分页、总数、模糊搜索、改库存（成功 / 越权 / 负库存 / 不存在）、删商品（越权 / 成功）。注意：第一次运行会把测试用户 `灭霸` 注册进 `users` 表（重复运行会打印“用户名已被占用”，属正常），跑完只删除自己发布的商品、**不会删除测试用户**；`Main` 用了 `Product(name, price, stock)` 三参构造创建 `ownerId=null` 的草稿，发布时才设置归属。只想验证核心逻辑时，`mvn test` 的单元测试不依赖数据库。
 
 ### 5. 用 Maven 构建和测试
 
@@ -165,7 +181,6 @@ mvn -q compile exec:java -Dexec.mainClass=com.campus.trade.Main
 - **`LIKE` 前导 `%` 全表扫描**：`findByName` 是双侧模糊匹配（`%keyword%`），无法使用普通 B-Tree 索引，数据量大时性能差；后续可考虑全文索引或搜索引擎。
 - 目前还是控制台程序，没有 Web / HTTP 接口和前端；`Main` 是演示脚本而非通用命令行工具。
 - `product.owner_id` 当前采用 `ON DELETE CASCADE`；将来引入订单表后需要重新评估删除策略（交易记录不应被级联删除）。
-- `ProductDao.insert` 里还有一个 `ownerId == null` 的校验（抛 `IllegalArgumentException`），本质是业务规则放在了 DAO，后续可挪到业务层（注意老数据 `owner_id` 可以是 NULL，别放进 `Product` 构造器）。
 
 ## 版本与后续计划
 
